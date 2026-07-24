@@ -3,12 +3,15 @@
 Provides Compact 0.33 syntax highlighting and language-server support for the
 [Zed](https://zed.dev) editor.
 
-## Requirements
+## Language server installation
 
-Install [`compact-lsp`](https://github.com/lowhung/compact-lsp) and make the
-`compact-lsp` executable available on `PATH`.
+The extension automatically downloads the latest compatible
+[`compact-lsp`](https://github.com/lowhung/compact-lsp) release for macOS
+(Apple Silicon and Intel), Linux x86_64, or Windows x86_64. It verifies the
+published SHA-256 checksum before extracting and caching the executable.
 
-The extension temporarily retains `compact-language-server` as a compatibility
+An executable on `PATH` takes precedence over the managed installation. The
+extension temporarily retains `compact-language-server` as a compatibility
 fallback, but new installations should use `compact-lsp`.
 
 Developing the extension itself requires Rust installed through `rustup` and

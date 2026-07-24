@@ -15,6 +15,8 @@
 
 use zed_extension_api::{self as zed, LanguageServerId, Result};
 
+const LANGUAGE_SERVER_EXECUTABLES: [&str; 2] = ["compact-lsp", "compact-language-server"];
+
 struct CompactExtension;
 
 impl CompactExtension {
@@ -23,9 +25,14 @@ impl CompactExtension {
         _language_server_id: &LanguageServerId,
         worktree: &zed::Worktree,
     ) -> Result<String> {
-        worktree
-            .which("compact-language-server")
-            .ok_or("compact-language-server not found".to_string())
+        LANGUAGE_SERVER_EXECUTABLES
+            .iter()
+            .find_map(|executable| worktree.which(executable))
+            .ok_or_else(|| {
+                "compact-lsp was not found in PATH; install compact-lsp 0.2.0 or configure \
+                 lsp.compact.binary.path in Zed settings"
+                    .to_string()
+            })
     }
 }
 

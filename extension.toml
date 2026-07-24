@@ -15,16 +15,16 @@
 
 id = "compact"
 name = "Compact"
-version = "1.0.0"
+version = "1.1.0"
 schema_version = 1
 authors = ["Midnight Foundation <contact@midnight.network>"]
 description = "Compact language support for Zed"
-repository = "https://github.com/midnightntwrk/compact-zed"
+repository = "https://github.com/lowhung/compact-zed"
 
 [grammars.compact]
-repository = "https://github.com/midnightntwrk/compact-tree-sitter"
-rev = "409f9206ab3ca3cb53f8f3f4127012a8eb4ae36e"
+repository = "https://github.com/midnames/compact-tree-sitter"
+rev = "9ea58fc47c88af914599c368cce031ad6343965b"
 
 [language_servers.compact]
-language = "Compact"
 name = "Compact LSP"
+languages = ["Compact"]

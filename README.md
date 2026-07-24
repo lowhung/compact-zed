@@ -1,7 +1,57 @@
 # Zed Compact
 
-Provides syntax highlighting and use of the Compact Language Server for the [Zed](https://zed.dev) editor.
+Provides Compact 0.33 syntax highlighting and language-server support for the
+[Zed](https://zed.dev) editor.
 
-## Install
+## Requirements
 
-The latest version should be available in the Zed extensions search screen.
+Install [`compact-lsp`](https://github.com/lowhung/compact-lsp) and make the
+`compact-lsp` executable available on `PATH`.
+
+The extension temporarily retains `compact-language-server` as a compatibility
+fallback, but new installations should use `compact-lsp`.
+
+Developing the extension itself requires Rust installed through `rustup` and
+the current Zed WASI target:
+
+```sh
+rustup target add wasm32-wasip2
+```
+
+## Test a local compact-lsp build
+
+Build the language server:
+
+```sh
+git clone https://github.com/lowhung/compact-lsp.git
+cd compact-lsp
+cargo build --release --locked
+```
+
+Install this repository as a Zed development extension using
+`zed: install dev extension`, then point the `compact` adapter at the local
+binary in either your global Zed settings or a project's `.zed/settings.json`:
+
+```json
+{
+  "languages": {
+    "Compact": {
+      "language_servers": ["compact"],
+      "semantic_tokens": "combined"
+    }
+  },
+  "lsp": {
+    "compact": {
+      "binary": {
+        "path": "/absolute/path/to/compact-lsp/target/release/compact-lsp",
+        "arguments": [],
+        "env": {
+          "COMPACT_TOOLCHAIN_VERSION": "0.33.0"
+        }
+      }
+    }
+  }
+}
+```
+
+Open a `.compact` file and use `zed: open log` if the server does not start.

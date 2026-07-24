@@ -30,5 +30,8 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
 
+      - name: Run tests
+        run: cargo test --all-targets --locked
+
       - name: Build the extension
         run: cargo build --release --locked --target wasm32-wasip2

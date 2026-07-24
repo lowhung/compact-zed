@@ -58,3 +58,9 @@ binary in either your global Zed settings or a project's `.zed/settings.json`:
 ```
 
 Open a `.compact` file and use `zed: open log` if the server does not start.
+
+## Releases and rollback
+
+The Zed extension and `compact-lsp` use independent versions. See
+[RELEASING.md](RELEASING.md) for the release order, version synchronization
+rules, managed-server upgrade behavior, and rollback procedures.

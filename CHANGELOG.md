@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Documented local `compact-lsp` testing through Zed's binary override.
-- Added CI checks for formatting, linting, and the Zed WASI build.
+- Documented extension and server release, upgrade, and rollback procedures.
+- Added CI checks for formatting, linting, tests, and the Zed WASI build.
 
 ### Changed
 

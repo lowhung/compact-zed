@@ -26,23 +26,31 @@ const GITHUB_REPOSITORY: &str = "lowhung/compact-lsp";
 const INSTALL_DIRECTORY_PREFIX: &str = "compact-lsp-";
 const LANGUAGE_SERVER_EXECUTABLES: [&str; 2] = ["compact-lsp", "compact-language-server"];
 
+/// Archive formats published by the compact-lsp release workflow.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ArchiveKind {
     TarGz,
     Zip,
 }
 
+/// Platform-specific release asset and the format needed to extract it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct ReleaseAsset {
     archive_kind: ArchiveKind,
     name: &'static str,
 }
 
+/// Zed extension state retained for the lifetime of the language-server adapter.
 struct CompactExtension {
+    /// Last known executable, avoiding repeated filesystem and network work in one session.
     cached_binary_path: Option<String>,
 }
 
 impl CompactExtension {
+    /// Resolve the executable Zed should launch.
+    ///
+    /// A user-managed executable on `PATH` always wins. Otherwise this reuses
+    /// the session cache or installs a verified GitHub release.
     fn language_server_binary_path(
         &mut self,
         language_server_id: &LanguageServerId,
@@ -78,6 +86,11 @@ impl CompactExtension {
         }
     }
 
+    /// Install the newest compatible release and return its cached executable.
+    ///
+    /// The archive and `SHA256SUMS` are downloaded as plain files so the archive
+    /// can be verified before extraction. If GitHub cannot be reached, the newest
+    /// valid managed installation is used as an offline fallback.
     fn download_language_server(&self, language_server_id: &LanguageServerId) -> Result<String> {
         zed::set_language_server_installation_status(
             language_server_id,
@@ -202,12 +215,14 @@ impl CompactExtension {
 }
 
 impl zed::Extension for CompactExtension {
+    /// Create an adapter without a session-local executable cache.
     fn new() -> Self {
         Self {
             cached_binary_path: None,
         }
     }
 
+    /// Build the command Zed uses to start compact-lsp over stdio.
     fn language_server_command(
         &mut self,
         language_server_id: &LanguageServerId,
@@ -221,6 +236,10 @@ impl zed::Extension for CompactExtension {
     }
 }
 
+/// Map a Zed runtime platform to the exact release asset it can execute.
+///
+/// Unsupported combinations fail explicitly instead of downloading a binary
+/// for a different architecture.
 fn release_asset(platform: (zed::Os, zed::Architecture)) -> Result<ReleaseAsset> {
     match platform {
         (zed::Os::Mac, zed::Architecture::Aarch64) => Ok(ReleaseAsset {
@@ -246,6 +265,7 @@ fn release_asset(platform: (zed::Os, zed::Architecture)) -> Result<ReleaseAsset>
     }
 }
 
+/// Return the platform-specific executable filename expected inside an archive.
 fn binary_name() -> &'static str {
     if matches!(zed::current_platform().0, zed::Os::Windows) {
         "compact-lsp.exe"
@@ -254,6 +274,7 @@ fn binary_name() -> &'static str {
     }
 }
 
+/// Build a versioned cache directory after rejecting unsafe release tag names.
 fn install_directory(version: &str) -> Result<String> {
     if version.is_empty()
         || !version
@@ -268,6 +289,7 @@ fn install_directory(version: &str) -> Result<String> {
     Ok(format!("{INSTALL_DIRECTORY_PREFIX}{version}"))
 }
 
+/// Verify an archive against its exact entry in the downloaded `SHA256SUMS`.
 fn verify_archive_checksum(
     archive_path: &Path,
     checksums_path: &Path,
@@ -289,6 +311,9 @@ fn verify_archive_checksum(
     Ok(())
 }
 
+/// Parse a valid 64-character SHA-256 entry for one release asset.
+///
+/// Both the two-space Unix format and the `*filename` binary marker are accepted.
 fn checksum_for_asset<'a>(checksums: &'a str, asset_name: &str) -> Option<&'a str> {
     checksums.lines().find_map(|line| {
         let mut fields = line.split_whitespace();
@@ -302,6 +327,7 @@ fn checksum_for_asset<'a>(checksums: &'a str, asset_name: &str) -> Option<&'a st
     })
 }
 
+/// Compute a lowercase SHA-256 digest without loading the whole archive into memory.
 fn sha256_file(path: &Path) -> Result<String> {
     let mut file =
         File::open(path).map_err(|error| format!("failed to open downloaded asset: {error}"))?;
@@ -325,6 +351,7 @@ fn sha256_file(path: &Path) -> Result<String> {
         .collect())
 }
 
+/// Extract a verified release archive into its versioned installation directory.
 fn extract_archive(archive_path: &Path, destination: &Path, kind: ArchiveKind) -> Result<()> {
     match kind {
         ArchiveKind::TarGz => {
@@ -338,6 +365,7 @@ fn extract_archive(archive_path: &Path, destination: &Path, kind: ArchiveKind) -
     }
 }
 
+/// Extract a ZIP while rejecting entries that would escape the destination.
 fn extract_zip(archive_path: &Path, destination: &Path) -> Result<()> {
     let archive = File::open(archive_path)
         .map_err(|error| format!("failed to open compact-lsp archive: {error}"))?;
@@ -375,6 +403,7 @@ fn extract_zip(archive_path: &Path, destination: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Find the most recently modified valid managed executable for offline use.
 fn newest_installed_binary() -> Option<String> {
     fs::read_dir(".")
         .ok()?
@@ -394,6 +423,9 @@ fn newest_installed_binary() -> Option<String> {
         .map(|(_, path)| path_string(&path))
 }
 
+/// Remove obsolete managed versions after a replacement installs successfully.
+///
+/// Only directories with the extension's `compact-lsp-` prefix are considered.
 fn remove_old_installations(current: &str) {
     let Ok(entries) = fs::read_dir(".") else {
         return;
@@ -412,14 +444,17 @@ fn remove_old_installations(current: &str) {
     }
 }
 
+/// Best-effort cleanup for the extension-owned temporary download directory.
 fn cleanup_downloads(path: &Path) {
     fs::remove_dir_all(path).ok();
 }
 
+/// Convert a local path to the owned string required by the Zed extension API.
 fn path_string(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
+/// Return whether a cached path still points to a regular file.
 fn is_file(path: &str) -> bool {
     fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
 }
